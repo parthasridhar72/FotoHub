@@ -12,6 +12,11 @@ interface ImagesResponse {
   data: ImageItem[];
 }
 
+interface UploadResponse {
+  status: string;
+  message: string;
+}
+
 @Component({
   selector: 'app-root',
   templateUrl: './app.component.html',
@@ -30,14 +35,17 @@ export class AppComponent implements OnInit {
 
   constructor(private http: HttpClient) {}
 
-  ngOnInit(): void {
-    const apiBaseUrl = environment.apiBaseUrl.replace(/\/+$/, '');
+  apiBaseUrl = environment.apiBaseUrl.replace(/\/+$/, '');
+  uploadSuccessMessage = "";
+  uploadErrorMessage = "";
 
-    this.http.get<ImagesResponse>(`${apiBaseUrl}/files`).subscribe({
+  ngOnInit(): void {
+
+    this.http.get<ImagesResponse>(`${this.apiBaseUrl}/files`).subscribe({
       next: (response) => {
         this.userImages = response.data.map((image) => ({
           ...image,
-          imgUrl: new URL(image.imgUrl, apiBaseUrl || window.location.origin).toString()
+          imgUrl: new URL(image.imgUrl, this.apiBaseUrl || window.location.origin).toString()
         }));
       },
       error: (error: unknown) => {
@@ -49,5 +57,30 @@ export class AppComponent implements OnInit {
 
   changePlaceHolderTitle() {
     this.placeHolderTitle = "Search your photos and memories"
+  }
+
+  onFileSelected(files: FileList | null): void {
+    this.uploadSuccessMessage = '';
+    this.uploadErrorMessage = '';
+
+    if (!files || files.length === 0) {
+      this.uploadErrorMessage = 'Select at least one image to upload.';
+      return;
+    }
+
+    const formData = new FormData();
+    for (let index = 0; index < files.length; index += 1) {
+      formData.append('image', files[index]);
+    }
+
+    this.http.post<UploadResponse>(`${this.apiBaseUrl}/upload`, formData)
+      .subscribe({
+        next: (response : any) => {
+          this.uploadSuccessMessage = response.message;
+        },
+        error: (error) => {
+          this.uploadErrorMessage = error.error?.message || error.message || 'Unable to upload files.';
+        }
+      });
   }
 }
