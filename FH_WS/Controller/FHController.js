@@ -25,3 +25,22 @@ exports.fetchImages = async (req, res, next) => {
         next(err);
     }
 }
+
+exports.uploadImage = async (req, res, next) => {
+    try{
+        if(!req.files || req.files.length === 0){
+            return res.status(400).json({
+                status : 'error',
+                message : 'No files uploaded'
+            })
+        }
+        res.status(201).json({
+            status : 'success',
+            message : 'Files uploaded successfully',
+            files : req.files.map(file => file.filename)
+        });
+    }
+    catch(err){
+        next(err);
+    }
+}
